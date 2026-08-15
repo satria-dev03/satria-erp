@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Filament\Resources\Students;
+
+use App\Filament\Resources\Students\Pages\CreateStudent;
+use App\Filament\Resources\Students\Pages\EditStudent;
+use App\Filament\Resources\Students\Pages\ListStudents;
+use App\Filament\Resources\Students\Schemas\StudentForm;
+use App\Filament\Resources\Students\Tables\StudentsTable;
+use App\Models\Student;
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+class StudentResource extends Resource
+{
+    protected static ?string $model = Student::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    protected static ?string $recordTitleAttribute = 'name';
+
+    public static function form(Schema $schema): Schema
+    {
+        return StudentForm::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return StudentsTable::configure($table);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index'  => ListStudents::route('/'),
+            'create' => CreateStudent::route('/create'),
+            'edit'   => EditStudent::route('/{record}/edit'),
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        $query = parent::getEloquentQuery();
+        $user = auth()->user();
+
+        // Jika Guru Kelas (punya classroom_id), filter siswa di kelasnya saja
+        if ($user && $user->classroom_id) {
+            return $query->where('classroom_id', $user->classroom_id);
+        }
+
+        // Jika Admin / Tanpa classroom_id, tampilkan semua siswa
+        return $query;
+    }
+}
